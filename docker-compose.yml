@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: intelliretrieve_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_NAME=IntelliRetrieve
+      - DEBUG=True
+      - EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

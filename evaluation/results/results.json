@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-08-30 14:53:16",
+  "test_cases_count": 4,
+  "ragas_metrics": {},
+  "sample_evaluations": [
+    {
+      "question": "What retrieval techniques does IntelliRetrieve combine?",
+      "answer": "Based on the provided context, the documents do not explicitly list specific \"retrieval techniques\" that IntelliRetrieve combines. However, according to `",
+      "contexts": [
+        "IntelliRetrieve is an intelligent RAG (Retrieval-Augmented Generation) Document Assistant.\nIt supports multi-format document ingestion for PDF, DOCX, TXT, and Markdown files.\nThe chunking strategy rel...",
+        "IntelliRetrieve is built with FastAPI, ChromaDB, RankBM25, and SentenceTransformers for enterprise RAG document search.",
+        "What is RAG?\nIt helps LLM answer using your own data instead of just trained knowledge.\nSimple idea:\nWhat to learn:\nWhy RAG is needed (LLM limitations)\nRAG pipeline:\nChunking\nEmbeddings\nRetrieval\nGene..."
+      ],
+      "ground_truth": "IntelliRetrieve combines BM25 lexical keyword search and dense vector similarity search in a hybrid retrieval model, with optional Cross-Encoder reranking.",
+      "latency_ms": 10663.34
+    },
+    {
+      "question": "What chunking strategy is implemented in IntelliRetrieve?",
+      "answer": "Based on `intelliretrieve_docs.txt` (Page 1), IntelliRetrieve relies on a configurable **RecursiveCharacterTextSplitter** for its chunking strategy. By default, it uses a chunk size of 800 characters and a chunk overlap of 150 characters.",
+      "contexts": [
+        "IntelliRetrieve is an intelligent RAG (Retrieval-Augmented Generation) Document Assistant.\nIt supports multi-format document ingestion for PDF, DOCX, TXT, and Markdown files.\nThe chunking strategy rel...",
+        "Each chunk preserves essential document metadata including filename, document ID, page number, and chunk position.",
+        "What is it?\nAWS service to use:\nLLMs (Claude, Titan, etc.)\nBuild RAG systems\nCreate AI apps\nWhat to learn:\nBedrock basics\nFoundation models\nPrompting in Bedrock\nKnowledge Bases (RAG in AWS)\nAgents (au..."
+      ],
+      "ground_truth": "IntelliRetrieve uses a configurable RecursiveCharacterTextSplitter with default chunk size of 800 and chunk overlap of 150, preserving metadata such as page numbers and document IDs.",
+      "latency_ms": 5338.83
+    },
+    {
+      "question": "How does IntelliRetrieve calculate hybrid search rankings?",
+      "answer": "Based on the provided documents, IntelliRetrieve calculates hybrid retrieval rankings using **Reciprocal Rank Fusion (RRF)** with a smoothing parameter of **k=60** and **Min-Max score normalization**. Additionally, candidate results can optionally be re-scored using a Cross-Encoder reranker model (`cross-encoder/ms-marco-MiniLM-L-6-v2`) [Document: `intelliretrieve_docs.txt`, Page: 1].",
+      "contexts": [
+        "IntelliRetrieve combines BM25 lexical keyword search and dense vector similarity search stored in ChromaDB.\nHybrid retrieval rankings are calculated using Reciprocal Rank Fusion (RRF) with smoothing p...",
+        "IntelliRetrieve is built with FastAPI, ChromaDB, RankBM25, and SentenceTransformers for enterprise RAG document search.",
+        "IntelliRetrieve is an intelligent RAG (Retrieval-Augmented Generation) Document Assistant.\nIt supports multi-format document ingestion for PDF, DOCX, TXT, and Markdown files.\nThe chunking strategy rel..."
+      ],
+      "ground_truth": "IntelliRetrieve calculates hybrid rankings using Reciprocal Rank Fusion (RRF) with a smoothing constant of k=60 and Min-Max score normalization weighted by configurable BM25 and Vector weights.",
+      "latency_ms": 5959.08
+    },
+    {
+      "question": "What happens if an answer cannot be found in the uploaded documents?",
+      "answer": "Based on the provided document (`intelliretrieve_docs.txt`, Page 1), if sufficient information cannot be found in the uploaded document context, IntelliRetrieve uses a strict anti-hallucination prompt and strictly responds with:\n\n\"I couldn't find sufficient information to answer that from the uploaded documents.\"",
+      "contexts": [
+        "To prevent hallucinations, IntelliRetrieve uses a strict anti-hallucination prompt.\nIf sufficient information cannot be found in the uploaded document context, the system strictly responds with:\n\"I co...",
+        "Each chunk preserves essential document metadata including filename, document ID, page number, and chunk position.",
+        "IntelliRetrieve is an intelligent RAG (Retrieval-Augmented Generation) Document Assistant.\nIt supports multi-format document ingestion for PDF, DOCX, TXT, and Markdown files.\nThe chunking strategy rel..."
+      ],
+      "ground_truth": "If sufficient information is not available in the context, the system strictly responds with: 'I couldn't find sufficient information to answer that from the uploaded documents.'",
+      "latency_ms": 5289.49
+    }
+  ]
+}

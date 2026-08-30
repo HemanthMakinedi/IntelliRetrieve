@@ -1,0 +1,18 @@
+[
+  {
+    "question": "What retrieval techniques does IntelliRetrieve combine?",
+    "ground_truth": "IntelliRetrieve combines BM25 lexical keyword search and dense vector similarity search in a hybrid retrieval model, with optional Cross-Encoder reranking."
+  },
+  {
+    "question": "What chunking strategy is implemented in IntelliRetrieve?",
+    "ground_truth": "IntelliRetrieve uses a configurable RecursiveCharacterTextSplitter with default chunk size of 800 and chunk overlap of 150, preserving metadata such as page numbers and document IDs."
+  },
+  {
+    "question": "How does IntelliRetrieve calculate hybrid search rankings?",
+    "ground_truth": "IntelliRetrieve calculates hybrid rankings using Reciprocal Rank Fusion (RRF) with a smoothing constant of k=60 and Min-Max score normalization weighted by configurable BM25 and Vector weights."
+  },
+  {
+    "question": "What happens if an answer cannot be found in the uploaded documents?",
+    "ground_truth": "If sufficient information is not available in the context, the system strictly responds with: 'I couldn't find sufficient information to answer that from the uploaded documents.'"
+  }
+]
