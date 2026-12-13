@@ -1,6 +1,6 @@
 # IntelliRetrieve – Intelligent Hybrid RAG Document Assistant
 
-**IntelliRetrieve** is a full-stack **Hybrid Retrieval-Augmented Generation (RAG)** application designed for high-accuracy document intelligence and question answering. It combines **BM25 Lexical Keyword Search**, **ChromaDB Dense Vector Search**, **Reciprocal Rank Fusion (RRF)**, **Cross-Encoder Reranking**, and strict **anti-hallucination prompt engineering** into an enterprise-ready pipeline with a polished React + TypeScript web interface.
+**IntelliRetrieve** is a full-stack **Hybrid Retrieval-Augmented Generation (RAG)** application designed for high-accuracy document intelligence and question answering. It combines **BM25 Lexical Keyword Search**, **ChromaDB Dense Vector Search**, **Reciprocal Rank Fusion (RRF)**, **Cross-Encoder Reranking**, and strict **anti-hallucination prompt engineering** into a document-grounded pipeline with a polished React + TypeScript web interface.
 
 ### Problem Statement
 Single-strategy RAG systems miss either exact technical keywords/IDs (when relying purely on dense vectors) or semantic paraphrases (when relying purely on BM25), and often generate ungrounded claims without verifiable document citations. **IntelliRetrieve** blends lexical BM25 + dense vector retrieval via RRF with optional Cross-Encoder reranking and page-level source attribution.
@@ -20,7 +20,7 @@ Single-strategy RAG systems miss either exact technical keywords/IDs (when relyi
 * **LLM Provider Flexibility**: Supports OpenAI API and OpenAI-compatible endpoints (including Google Gemini via the OpenAI compatibility layer, Ollama, vLLM, and LMStudio).
 * **Source Citations with Verification**: Displays clickable document citations (`Document · Page X`) with snippet inspection modals.
 * **Collapsible Retrieval Diagnostics**: Displays pipeline latency breakdowns (`BM25`, `Vector`, `Hybrid`, `Rerank`, `Total`) kept collapsed by default for a clean user experience.
-* **RAGAS Benchmark Suite**: Automated evaluation measuring *Faithfulness*, *Answer Relevancy*, *Context Precision*, and *Context Recall*.
+* **RAGAS Evaluation Runner**: Runs a four-question benchmark and attempts to calculate *Faithfulness*, *Answer Relevancy*, *Context Precision*, and *Context Recall* scores when the evaluation dependencies and model configuration are available.
 * **Modern Web Dashboard**: Responsive React 18 + TypeScript + Vite UI featuring an AI Chat interface, Document Workspace, Settings control panel, and persistent **Dark / Light** theme mode.
 
 ---
@@ -159,40 +159,21 @@ IntelliRetrieve/
 
 ---
 
-## 📊 RAGAS Evaluation Results
+## 📊 RAGAS Evaluation
 
-IntelliRetrieve includes an automated evaluation runner (`evaluation/evaluate_ragas.py`) that evaluates queries against ground-truth benchmarks.
+IntelliRetrieve includes an evaluation runner at `evaluation/evaluate_ragas.py`. It seeds a sample knowledge base, runs four question-and-ground-truth cases through the RAG pipeline, and attempts to calculate the following RAGAS metrics:
 
-### Execution Benchmark (4 Test Cases)
+- Faithfulness
+- Answer Relevancy
+- Context Precision
+- Context Recall
 
-```json
-{
-  "timestamp": "2026-08-30 14:53:16",
-  "test_cases_count": 4,
-  "sample_evaluations": [
-    {
-      "question": "What chunking strategy is implemented in IntelliRetrieve?",
-      "ground_truth": "IntelliRetrieve uses a configurable RecursiveCharacterTextSplitter with default chunk size of 800 and chunk overlap of 150, preserving metadata such as page numbers and document IDs.",
-      "answer": "Based on intelliretrieve_docs.txt (Page 1), IntelliRetrieve relies on a configurable RecursiveCharacterTextSplitter for its chunking strategy. By default, it uses a chunk size of 800 characters and a chunk overlap of 150 characters.",
-      "contexts_retrieved": 3,
-      "latency_ms": 5338.83
-    },
-    {
-      "question": "How does IntelliRetrieve calculate hybrid search rankings?",
-      "ground_truth": "IntelliRetrieve calculates hybrid rankings using Reciprocal Rank Fusion (RRF) with a smoothing constant of k=60 and Min-Max score normalization weighted by configurable BM25 and Vector weights.",
-      "answer": "Based on the provided documents, IntelliRetrieve calculates hybrid retrieval rankings using Reciprocal Rank Fusion (RRF) with a smoothing parameter of k=60 and Min-Max score normalization. Additionally, candidate results can optionally be re-scored using a Cross-Encoder reranker model (cross-encoder/ms-marco-MiniLM-L-6-v2).",
-      "contexts_retrieved": 3,
-      "latency_ms": 5959.08
-    },
-    {
-      "question": "What happens if an answer cannot be found in the uploaded documents?",
-      "ground_truth": "If sufficient information is not available in the context, the system strictly responds with: 'I couldn't find sufficient information to answer that from the uploaded documents.'",
-      "answer": "Based on the provided document (intelliretrieve_docs.txt, Page 1), if sufficient information cannot be found in the uploaded document context, IntelliRetrieve uses a strict anti-hallucination prompt and strictly responds with: 'I couldn't find sufficient information to answer that from the uploaded documents.'",
-      "contexts_retrieved": 3,
-      "latency_ms": 5289.49
-    }
-  ]
-}
+**Current checked-in result:** `evaluation/results/results.json` records four test cases and sample answers, retrieved contexts, and latency measurements. However, its `ragas_metrics` field is currently empty (`{}`). Therefore, this repository does not currently report numeric RAGAS scores. The runner catches scoring errors and still saves the pipeline execution results, so a completed run does not by itself confirm that RAGAS scoring succeeded.
+
+To run the evaluation, configure the required LLM provider and API credentials, then execute:
+
+```bash
+python evaluation/evaluate_ragas.py
 ```
 
 ---
