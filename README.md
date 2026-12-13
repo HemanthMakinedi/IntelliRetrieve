@@ -24,6 +24,8 @@
 
 ## 🏗️ Architecture & Pipeline Overview
 
+![IntelliRetrieve Hybrid RAG Architecture](docs/diagrams/architecture.png)
+
 ```mermaid
 graph TD
     subgraph Ingestion Pipeline
@@ -303,3 +305,9 @@ npm run build
 
 * **Local Embedding Warmup**: On initial backend launch, downloading HuggingFace embedding weights (`all-MiniLM-L6-v2`) requires an internet connection.
 * **LLM Provider Requirement**: If no valid API key is configured, the system retrieves relevant document chunks and source citations normally, while presenting a polite notification regarding LLM answer generation.
+
+---
+
+## 📜 License
+
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.
