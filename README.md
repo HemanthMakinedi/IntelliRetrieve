@@ -2,6 +2,9 @@
 
 **IntelliRetrieve** is a full-stack **Hybrid Retrieval-Augmented Generation (RAG)** application designed for high-accuracy document intelligence and question answering. It combines **BM25 Lexical Keyword Search**, **ChromaDB Dense Vector Search**, **Reciprocal Rank Fusion (RRF)**, **Cross-Encoder Reranking**, and strict **anti-hallucination prompt engineering** into an enterprise-ready pipeline with a polished React + TypeScript web interface.
 
+### Problem Statement
+Single-strategy RAG systems miss either exact technical keywords/IDs (when relying purely on dense vectors) or semantic paraphrases (when relying purely on BM25), and often generate ungrounded claims without verifiable document citations. **IntelliRetrieve** blends lexical BM25 + dense vector retrieval via RRF with optional Cross-Encoder reranking and page-level source attribution.
+
 ---
 
 ## 🌟 Key Features
@@ -225,6 +228,12 @@ LLM_MODEL="gpt-4o-mini"
 OPENAI_API_KEY="your_openai_api_key_here"
 ```
 
+#### Option C: Security & Cors Settings (`.env`)
+```env
+CORS_ORIGINS="http://localhost:5173,http://127.0.0.1:5173"
+MAX_UPLOAD_SIZE_MB=25
+```
+
 ### 3. Backend Setup
 Create a virtual environment and install backend dependencies:
 ```bash
@@ -268,9 +277,9 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ### Option 2: Docker Compose
 
-Build and run both backend and frontend services in Docker:
+Build and run the containerized application:
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 ---
@@ -292,6 +301,16 @@ npm run build
 
 ---
 
+## 📸 Application Screenshots
+
+| Feature View | Live UI Capture |
+|---|---|
+| **Hybrid RAG Chat & Source Citations** | ![Chat & Source Citations](docs/screenshots/chat-citations.png) |
+| **Knowledge Base Document Manager** | ![Document Workspace](docs/screenshots/document-workspace.png) |
+| **Retrieval & Fusion Settings** | ![Retrieval Settings](docs/screenshots/settings-panel.png) |
+
+---
+
 ## 🔒 Security Notes
 
 * **No Hardcoded Secrets**: All API keys are loaded strictly from environment variables (`.env`).
@@ -305,6 +324,14 @@ npm run build
 
 * **Local Embedding Warmup**: On initial backend launch, downloading HuggingFace embedding weights (`all-MiniLM-L6-v2`) requires an internet connection.
 * **LLM Provider Requirement**: If no valid API key is configured, the system retrieves relevant document chunks and source citations normally, while presenting a polite notification regarding LLM answer generation.
+
+---
+
+## 🚀 Future Improvements
+
+- Add streaming SSE responses for lower perceived Time-To-First-Token on long synthesis queries.
+- Support multi-tenant collections / workspace isolation in ChromaDB and BM25 indexes.
+- Add hybrid metadata filtering (date, document author/tag) before RRF scoring.
 
 ---
 

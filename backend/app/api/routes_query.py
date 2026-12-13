@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+from app.core.logging import logger
 from app.schemas.query import QueryRequest, QueryResponse
 from app.services.rag_pipeline import get_rag_pipeline
 
@@ -18,7 +19,8 @@ async def process_query(request: QueryRequest):
         response = pipeline.execute_query(request)
         return response
     except Exception as e:
+        logger.error(f"Query processing failed: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"An error occurred while processing query: {str(e)}"
+            detail="An error occurred while processing the query."
         )

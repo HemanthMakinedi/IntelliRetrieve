@@ -1,5 +1,4 @@
 import os
-import shutil
 import time
 from typing import List
 from pathlib import Path
@@ -39,14 +38,33 @@ async def upload_document(file: UploadFile = File(...)):
             detail=f"Unsupported file format '{file_ext}'. Allowed: {', '.join(ALLOWED_EXTENSIONS)}"
         )
 
-    # Save uploaded file to disk
+    # Enforce maximum upload size cleanly while saving file
+    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
     dest_path = settings.DOCUMENTS_DIR / clean_name
+    total_written = 0
     try:
         with open(dest_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total_written += len(chunk)
+                if total_written > max_bytes:
+                    buffer.close()
+                    if dest_path.exists():
+                        dest_path.unlink()
+                    raise HTTPException(
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                        detail=f"File exceeds maximum allowed size of {settings.MAX_UPLOAD_SIZE_MB} MB.",
+                    )
+                buffer.write(chunk)
+    except HTTPException:
+        raise
     except Exception as e:
+        if dest_path.exists():
+            dest_path.unlink()
         logger.error(f"Failed to save uploaded file '{clean_name}': {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Failed to save file: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to store uploaded document.")
 
     document_id = generate_document_id(clean_name)
 
@@ -87,8 +105,10 @@ async def upload_document(file: UploadFile = File(...)):
             dest_path.unlink()
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        if dest_path.exists():
+            dest_path.unlink()
         logger.error(f"Indexing failed for '{clean_name}': {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Error indexing document: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to process and index document.")
 
 @router.get("", response_model=List[DocumentInfo])
 async def list_documents():

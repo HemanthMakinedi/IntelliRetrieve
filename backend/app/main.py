@@ -37,7 +37,7 @@ app = FastAPI(
 # Configure CORS Middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -57,8 +57,9 @@ if frontend_dist.exists():
     async def serve_frontend(full_path: str):
         if full_path.startswith("api"):
             return None
-        file_path = frontend_dist / full_path
-        if file_path.exists() and file_path.is_file():
+        dist_root = frontend_dist.resolve()
+        file_path = (frontend_dist / full_path).resolve()
+        if file_path.is_relative_to(dist_root) and file_path.exists() and file_path.is_file():
             return FileResponse(file_path)
         return FileResponse(frontend_dist / "index.html")
 

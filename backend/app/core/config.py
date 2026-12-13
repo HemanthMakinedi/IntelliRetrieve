@@ -1,11 +1,20 @@
+import json
 import os
 from pathlib import Path
-from pydantic_settings import BaseSettings
+from typing import List, Union
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     APP_NAME: str = "IntelliRetrieve"
     DEBUG: bool = True
     API_V1_STR: str = "/api"
+    CORS_ORIGINS: Union[List[str], str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+    ]
+    MAX_UPLOAD_SIZE_MB: int = 25
     
     # Root & Storage directories
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
@@ -40,11 +49,25 @@ class Settings(BaseSettings):
     # Reranking
     ENABLE_RERANKING: bool = False
     RERANKER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-    
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        extra = "ignore"
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            raw = v.strip()
+            if raw.startswith("[") and raw.endswith("]"):
+                try:
+                    return json.loads(raw)
+                except Exception:
+                    pass
+            return [origin.strip() for origin in raw.split(",") if origin.strip()]
+        return v
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
 settings = Settings()
 
