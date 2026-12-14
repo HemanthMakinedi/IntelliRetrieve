@@ -2,6 +2,7 @@ import os
 import json
 import time
 import sys
+import uuid
 from pathlib import Path
 
 # Add backend to sys.path so app modules can be imported
@@ -18,6 +19,7 @@ from app.core.logging import logger
 DATASET_PATH = Path(__file__).resolve().parent / "datasets" / "test_eval_dataset.json"
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 RESULTS_PATH = RESULTS_DIR / "results.json"
+_EVALUATION_DOCUMENT_ID = None
 
 SAMPLE_KNOWLEDGE = """
 IntelliRetrieve is an intelligent RAG (Retrieval-Augmented Generation) Document Assistant.
@@ -35,7 +37,9 @@ If sufficient information cannot be found in the uploaded document context, the 
 """
 
 def seed_evaluation_data():
-    """Seed ChromaDB and BM25 with sample knowledge base for evaluation."""
+    """Seed ChromaDB and BM25 with an isolated, temporary evaluation document."""
+    global _EVALUATION_DOCUMENT_ID
+    _EVALUATION_DOCUMENT_ID = f"eval_{uuid.uuid4().hex}"
     logger.info("Seeding vector store and BM25 index for RAGAS evaluation...")
     vector_store = get_vector_store_service()
     doc = ExtractedDocument(
@@ -45,16 +49,14 @@ def seed_evaluation_data():
         full_text=SAMPLE_KNOWLEDGE
     )
     chunker = AdvancedChunker(chunk_size=400, chunk_overlap=50)
-    chunks = chunker.chunk_document(doc, document_id="eval_doc_001")
-    
-    vector_store.delete_document("eval_doc_001")
+    chunks = chunker.chunk_document(doc, document_id=_EVALUATION_DOCUMENT_ID)
     vector_store.add_chunks(chunks)
     
     bm25 = get_bm25_service()
     bm25.build_index(vector_store.get_all_chunks())
     logger.info(f"Seeded {len(chunks)} chunks for evaluation.")
 
-def run_evaluation():
+def _run_evaluation():
     """Run RAGAS evaluation over benchmark dataset and save results."""
     if not DATASET_PATH.exists():
         logger.error(f"Dataset file not found at {DATASET_PATH}")
@@ -152,6 +154,26 @@ def run_evaluation():
     print("\n" + "="*70)
     print(f"EVALUATION COMPLETE! Results saved to: {RESULTS_PATH}")
     print("="*70)
+
+def run_evaluation():
+    """Run evaluation and always remove its temporary index data afterward."""
+    global _EVALUATION_DOCUMENT_ID
+    try:
+        _run_evaluation()
+    finally:
+        if _EVALUATION_DOCUMENT_ID:
+            try:
+                vector_store = get_vector_store_service()
+                vector_store.delete_document(_EVALUATION_DOCUMENT_ID)
+                get_bm25_service().build_index(vector_store.get_all_chunks())
+                logger.info("Removed temporary evaluation data and restored the BM25 index.")
+            except Exception as cleanup_error:
+                logger.error(
+                    f"Failed to clean up temporary evaluation data: {cleanup_error}"
+                )
+            finally:
+                _EVALUATION_DOCUMENT_ID = None
+
 
 if __name__ == "__main__":
     run_evaluation()
