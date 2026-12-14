@@ -3,6 +3,7 @@ import time
 from typing import List
 from pathlib import Path
 from fastapi import APIRouter, UploadFile, File, HTTPException, status
+from starlette.concurrency import run_in_threadpool
 from app.core.config import settings
 from app.core.logging import logger
 from app.schemas.document import (
@@ -22,6 +23,38 @@ def sanitize_filename(filename: str) -> str:
     basename = os.path.basename(filename)
     clean_name = "".join(c for c in basename if c.isalnum() or c in "._- ")
     return clean_name or "uploaded_document"
+
+def _process_and_index_document(
+    dest_path: Path,
+    clean_name: str,
+    document_id: str,
+    storage_filename: str,
+) -> int:
+    """Run parsing, chunking, embedding, and index updates outside the event loop."""
+    extracted_doc = parse_document(dest_path)
+    extracted_doc.filename = clean_name
+
+    chunker = AdvancedChunker(
+        chunk_size=settings.CHUNK_SIZE,
+        chunk_overlap=settings.CHUNK_OVERLAP
+    )
+    chunks = chunker.chunk_document(
+        extracted_doc,
+        document_id=document_id,
+        storage_filename=storage_filename,
+    )
+
+    vector_store = get_vector_store_service()
+    vector_store.delete_document(document_id)
+    vector_store.add_chunks(chunks)
+
+    bm25_service = get_bm25_service()
+    bm25_service.build_index(vector_store.get_all_chunks())
+    logger.info(
+        f"Successfully processed & indexed document '{clean_name}' into {len(chunks)} chunks."
+    )
+    return len(chunks)
+
 
 @router.post("/upload", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(file: UploadFile = File(...)):
@@ -71,40 +104,18 @@ async def upload_document(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail="Failed to store uploaded document.")
 
     try:
-        # Step 1 & 2: Parse and clean document
-        extracted_doc = parse_document(dest_path)
-        # Keep the original display name separate from the unique disk name.
-        extracted_doc.filename = clean_name
-
-        # Step 3: Chunk document
-        chunker = AdvancedChunker(
-            chunk_size=settings.CHUNK_SIZE,
-            chunk_overlap=settings.CHUNK_OVERLAP
+        chunk_count = await run_in_threadpool(
+            _process_and_index_document,
+            dest_path,
+            clean_name,
+            document_id,
+            storage_filename,
         )
-        chunks = chunker.chunk_document(
-            extracted_doc,
-            document_id=document_id,
-            storage_filename=storage_filename,
-        )
-
-        # Step 4: Index into ChromaDB vector database
-        vector_store = get_vector_store_service()
-        # Delete existing chunks if re-uploading duplicate document
-        vector_store.delete_document(document_id)
-        vector_store.add_chunks(chunks)
-
-        # Step 5: Update BM25 index
-        bm25_service = get_bm25_service()
-        all_chunks = vector_store.get_all_chunks()
-        bm25_service.build_index(all_chunks)
-
-        logger.info(f"Successfully processed & indexed document '{clean_name}' into {len(chunks)} chunks.")
-
         return DocumentUploadResponse(
             message=f"Document '{clean_name}' successfully processed and indexed.",
             document_id=document_id,
             filename=clean_name,
-            chunk_count=len(chunks),
+            chunk_count=chunk_count,
             status="indexed"
         )
 
