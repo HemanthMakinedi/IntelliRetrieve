@@ -5,8 +5,8 @@ from app.services.chunking import AdvancedChunker, generate_document_id
 def test_generate_document_id():
     doc_id1 = generate_document_id("test.pdf")
     doc_id2 = generate_document_id("test.pdf")
-    assert doc_id1 == doc_id2
-    assert len(doc_id1) == 12
+    assert doc_id1 != doc_id2
+    assert len(doc_id1) == 32
 
 def test_advanced_chunker():
     doc = ExtractedDocument(
@@ -23,3 +23,20 @@ def test_advanced_chunker():
     assert chunks[0].chunk_id == "doc123_c1"
     assert chunks[0].total_chunks == len(chunks)
     assert "filename" in chunks[0].metadata
+
+
+def test_chunk_metadata_keeps_unique_storage_filename():
+    doc = ExtractedDocument(
+        filename="report.txt",
+        file_type="txt",
+        pages=[ExtractedPage(page_number=1, content="A short document.")],
+        full_text="A short document.",
+    )
+    chunks = AdvancedChunker().chunk_document(
+        doc,
+        document_id="unique-id",
+        storage_filename="unique-id_report.txt",
+    )
+    assert chunks[0].filename == "report.txt"
+    assert chunks[0].metadata["filename"] == "report.txt"
+    assert chunks[0].metadata["storage_filename"] == "unique-id_report.txt"
