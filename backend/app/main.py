@@ -45,6 +45,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Optional shared API-key protection for API endpoints.
+@app.middleware("http")
+async def api_key_auth_middleware(request, call_next):
+    if not settings.API_AUTH_ENABLED or request.method == "OPTIONS" or request.url.path.rstrip("/") in {"/api/health", "/health"}:
+        return await call_next(request)
+    key = settings.API_AUTH_API_KEY
+    supplied = request.headers.get("X-API-Key", "")
+    if not key:
+        return JSONResponse(status_code=503, content={"detail": "API authentication is enabled but no key is configured."})
+    if not supplied or not secrets.compare_digest(supplied, key):
+        return JSONResponse(status_code=401, headers={"WWW-Authenticate": "ApiKey"}, content={"detail": "A valid API key is required."})
+    return await call_next(request)
+
 # Mount API Routers
 app.include_router(health_router, prefix=settings.API_V1_STR)
 app.include_router(documents_router, prefix=settings.API_V1_STR)
