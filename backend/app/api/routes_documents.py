@@ -38,9 +38,13 @@ async def upload_document(file: UploadFile = File(...)):
             detail=f"Unsupported file format '{file_ext}'. Allowed: {', '.join(ALLOWED_EXTENSIONS)}"
         )
 
+    # Give every upload a unique storage path, even when filenames match.
+    document_id = generate_document_id(clean_name)
+    storage_filename = f"{document_id}_{clean_name}"
+    dest_path = settings.DOCUMENTS_DIR / storage_filename
+
     # Enforce maximum upload size cleanly while saving file
     max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
-    dest_path = settings.DOCUMENTS_DIR / clean_name
     total_written = 0
     try:
         with open(dest_path, "wb") as buffer:
@@ -66,18 +70,22 @@ async def upload_document(file: UploadFile = File(...)):
         logger.error(f"Failed to save uploaded file '{clean_name}': {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to store uploaded document.")
 
-    document_id = generate_document_id(clean_name)
-
     try:
         # Step 1 & 2: Parse and clean document
         extracted_doc = parse_document(dest_path)
+        # Keep the original display name separate from the unique disk name.
+        extracted_doc.filename = clean_name
 
         # Step 3: Chunk document
         chunker = AdvancedChunker(
             chunk_size=settings.CHUNK_SIZE,
             chunk_overlap=settings.CHUNK_OVERLAP
         )
-        chunks = chunker.chunk_document(extracted_doc, document_id=document_id)
+        chunks = chunker.chunk_document(
+            extracted_doc,
+            document_id=document_id,
+            storage_filename=storage_filename,
+        )
 
         # Step 4: Index into ChromaDB vector database
         vector_store = get_vector_store_service()
@@ -120,7 +128,8 @@ async def list_documents():
     for c in chunks:
         doc_id = c.document_id
         if doc_id not in doc_map:
-            filepath = settings.DOCUMENTS_DIR / c.filename
+            storage_filename = c.metadata.get("storage_filename", c.filename)
+            filepath = settings.DOCUMENTS_DIR / storage_filename
             file_size = filepath.stat().st_size if filepath.exists() else 0
             file_type = Path(c.filename).suffix.replace(".", "")
             
@@ -146,7 +155,7 @@ async def delete_document(document_id: str):
     target_filename = None
     for c in chunks:
         if c.document_id == document_id:
-            target_filename = c.filename
+            target_filename = c.metadata.get("storage_filename", c.filename)
             break
 
     deleted_count = vector_store.delete_document(document_id)

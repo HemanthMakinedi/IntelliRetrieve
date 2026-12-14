@@ -65,8 +65,8 @@ class VectorStoreService:
         distances = results["distances"][0]
 
         for chunk_id, doc_text, meta, dist in zip(ids, documents, metadatas, distances):
-            # ChromaDB cosine distance range is [0, 2]. Similarity = 1 - (dist / 2) or 1 - dist
-            sim_score = max(0.0, 1.0 - (dist / 2.0))
+            # ChromaDB cosine distance is 1 - cosine similarity.
+            sim_score = max(0.0, 1.0 - dist)
             scored_chunks.append(
                 ScoredChunk(
                     chunk_id=chunk_id,

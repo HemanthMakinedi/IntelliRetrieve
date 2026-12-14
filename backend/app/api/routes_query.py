@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+from starlette.concurrency import run_in_threadpool
 from app.core.logging import logger
 from app.schemas.query import QueryRequest, QueryResponse
 from app.services.rag_pipeline import get_rag_pipeline
@@ -16,7 +17,7 @@ async def process_query(request: QueryRequest):
 
     try:
         pipeline = get_rag_pipeline()
-        response = pipeline.execute_query(request)
+        response = await run_in_threadpool(pipeline.execute_query, request)
         return response
     except Exception as e:
         logger.error(f"Query processing failed: {str(e)}")

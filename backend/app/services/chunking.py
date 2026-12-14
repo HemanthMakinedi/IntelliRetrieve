@@ -7,7 +7,7 @@ from app.schemas.document import DocumentChunk
 
 def generate_document_id(filename: str) -> str:
     """Generate deterministic document ID based on filename."""
-    return hashlib.md5(filename.encode("utf-8")).hexdigest()[:12]
+    return uuid.uuid4().hex
 
 class AdvancedChunker:
     """Chunking engine using configurable RecursiveCharacterTextSplitter with metadata tracking."""
@@ -22,7 +22,7 @@ class AdvancedChunker:
             separators=["\n\n", "\n", ". ", " ", ""]
         )
 
-    def chunk_document(self, doc: ExtractedDocument, document_id: str = None) -> List[DocumentChunk]:
+    def chunk_document(self, doc: ExtractedDocument, document_id: str = None, storage_filename: str = None) -> List[DocumentChunk]:
         """Split document into chunks preserving page numbers and metadata."""
         if not document_id:
             document_id = generate_document_id(doc.filename)
@@ -61,6 +61,7 @@ class AdvancedChunker:
                     total_chunks=total_chunks,
                     metadata={
                         "filename": doc.filename,
+                        "storage_filename": storage_filename or doc.filename,
                         "document_id": document_id,
                         "page": page_num,
                         "chunk_index": idx + 1,

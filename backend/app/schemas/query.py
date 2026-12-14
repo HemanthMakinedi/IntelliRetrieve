@@ -3,10 +3,10 @@ from pydantic import BaseModel, Field
 
 class QueryRequest(BaseModel):
     query: str = Field(..., description="User query question", min_length=1)
-    top_k: Optional[int] = Field(default=None, description="Overrides default retrieval top_k")
+    top_k: Optional[int] = Field(default=None, ge=1, le=50, description="Overrides default retrieval top_k (1-50)")
     enable_reranking: Optional[bool] = Field(default=None, description="Overrides default reranking toggle")
-    bm25_weight: Optional[float] = Field(default=None, description="Overrides BM25 fusion weight")
-    vector_weight: Optional[float] = Field(default=None, description="Overrides vector fusion weight")
+    bm25_weight: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Overrides BM25 fusion weight (0-1)")
+    vector_weight: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Overrides vector fusion weight (0-1)")
 
 class SourceCitation(BaseModel):
     document: str
