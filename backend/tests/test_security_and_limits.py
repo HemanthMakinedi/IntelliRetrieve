@@ -30,3 +30,14 @@ def test_upload_exceeding_max_size_returns_413(monkeypatch):
         files={"file": ("oversized.txt", b"hello world", "text/plain")},
     )
     assert res.status_code == 413
+
+
+def test_query_rejects_out_of_range_retrieval_parameters():
+    for payload in (
+        {"query": "hello", "top_k": 0},
+        {"query": "hello", "top_k": 51},
+        {"query": "hello", "bm25_weight": -0.1},
+        {"query": "hello", "vector_weight": 1.1},
+    ):
+        response = client.post("/api/query", json=payload)
+        assert response.status_code == 422
