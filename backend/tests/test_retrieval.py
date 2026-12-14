@@ -82,3 +82,48 @@ def test_vector_search_converts_cosine_distance_to_similarity():
     results = service.search_vector("query", top_k=3)
 
     assert [item.vector_score for item in results] == [1.0, 0.0, 0.0]
+
+
+def test_bm25_search_handles_empty_queries_and_non_positive_limits():
+    retriever = BM25RetrieverService()
+    retriever.build_index([
+        DocumentChunk(
+            chunk_id="c1", document_id="d1", filename="a.txt",
+            content="FastAPI retrieval", page=1, chunk_index=1, total_chunks=1
+        )
+    ])
+    assert retriever.search_bm25("   ") == []
+    assert retriever.search_bm25("FastAPI", top_k=0) == []
+    assert retriever.search_bm25("FastAPI", top_k=-1) == []
+
+
+def test_bm25_index_replacement_keeps_search_results_consistent():
+    from concurrent.futures import ThreadPoolExecutor
+
+    retriever = BM25RetrieverService()
+    first = DocumentChunk(
+        chunk_id="first", document_id="d1", filename="a.txt",
+        content="alpha searchable text", page=1, chunk_index=1, total_chunks=1
+    )
+    second = DocumentChunk(
+        chunk_id="second", document_id="d2", filename="b.txt",
+        content="beta searchable text", page=1, chunk_index=1, total_chunks=1
+    )
+    retriever.build_index([first])
+
+    def replace_repeatedly():
+        for index in range(100):
+            retriever.build_index([first if index % 2 else second])
+
+    def search_repeatedly():
+        for _ in range(100):
+            results = retriever.search_bm25("searchable")
+            assert len(results) == 1
+            assert results[0].chunk_id in {"first", "second"}
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futures = [pool.submit(replace_repeatedly)] + [
+            pool.submit(search_repeatedly) for _ in range(3)
+        ]
+        for future in futures:
+            future.result()
