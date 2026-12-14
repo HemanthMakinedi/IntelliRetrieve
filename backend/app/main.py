@@ -3,6 +3,8 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+import secrets
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
