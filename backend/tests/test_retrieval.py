@@ -49,3 +49,36 @@ def test_hybrid_fusion():
     # c2 appears in both BM25 and Vector search results, so it should rank highest in hybrid fusion
     assert combined[0].chunk_id == "c2"
     assert combined[0].hybrid_score > 0.0
+
+
+
+def test_vector_search_converts_cosine_distance_to_similarity():
+    from app.services.vector_store import VectorStoreService
+
+    class FakeEmbeddingService:
+        def embed_query(self, query):
+            return [0.1, 0.2]
+
+    class FakeCollection:
+        def count(self):
+            return 3
+
+        def query(self, **kwargs):
+            return {
+                "ids": [["c1", "c2", "c3"]],
+                "documents": [["identical", "orthogonal", "opposite"]],
+                "metadatas": [[
+                    {"document_id": "d1", "filename": "a.txt"},
+                    {"document_id": "d1", "filename": "a.txt"},
+                    {"document_id": "d1", "filename": "a.txt"},
+                ]],
+                "distances": [[0.0, 1.0, 2.0]],
+            }
+
+    service = VectorStoreService.__new__(VectorStoreService)
+    service.embedding_service = FakeEmbeddingService()
+    service.collection = FakeCollection()
+
+    results = service.search_vector("query", top_k=3)
+
+    assert [item.vector_score for item in results] == [1.0, 0.0, 0.0]
