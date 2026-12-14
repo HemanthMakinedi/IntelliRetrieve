@@ -15,6 +15,8 @@ class Settings(BaseSettings):
         "http://localhost:3000",
     ]
     MAX_UPLOAD_SIZE_MB: int = 25
+    API_AUTH_ENABLED: bool = False
+    API_AUTH_API_KEY: str = ""
     
     # Root & Storage directories
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
